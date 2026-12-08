@@ -1,8 +1,6 @@
-import { generateObject } from 'ai';
-import { createOpenAI } from '@ai-sdk/openai';
+import { testApiKey } from './gemini';
 
 const OPENROUTER_AUTH_URL = 'https://openrouter.ai/auth';
-const OPENROUTER_MODEL = 'google/gemini-2.0-flash-001';
 
 const PKCE_VERIFIER_KEY = 'openrouter_pkce_verifier';
 const PKCE_STATE_KEY = 'openrouter_pkce_state';
@@ -132,25 +130,6 @@ export async function exchangeCode(options: {
   };
 }
 
-export async function testOpenRouterKey(apiKey: string): Promise<boolean> {
-  try {
-    const openrouter = createOpenAI({
-      apiKey,
-      baseURL: 'https://openrouter.ai/api/v1',
-      headers: {
-        'HTTP-Referer': window.location.origin,
-        'X-Title': 'ScribRx',
-      },
-    });
-
-    const { z } = await import('zod');
-    await generateObject({
-      model: openrouter(OPENROUTER_MODEL),
-      schema: z.object({ ok: z.boolean() }),
-      prompt: 'Return ok: true',
-    });
-    return true;
-  } catch {
-    return false;
-  }
+export function testOpenRouterKey(apiKey: string): Promise<boolean> {
+  return testApiKey('openrouter', apiKey);
 }

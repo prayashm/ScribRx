@@ -10,6 +10,7 @@ import { generateSignature } from '../lib/signature';
 import { generateHmacSecret } from '../lib/qr';
 import { testApiKey, type AIProvider } from '../lib/gemini';
 import { startOAuthFlow, testOpenRouterKey } from '../lib/openrouter';
+import { AUTO_MODEL, getModelPreference, listModels, saveModelPreference, type ModelOption } from '../lib/models';
 import type { DoctorProfile } from '../schemas/profile';
 import type { SignatureFont, SignatureStyle } from '../lib/signature';
 
@@ -22,6 +23,8 @@ export function Settings({ path: _path }: { path?: string }) {
   const [geminiStatus, setGeminiStatus] = useState<'untested' | 'testing' | 'valid' | 'invalid'>('untested');
   const [openrouterStatus, setOpenrouterStatus] = useState<'untested' | 'testing' | 'valid' | 'invalid'>('untested');
   const [providerError, setProviderError] = useState('');
+  const [modelOptions, setModelOptions] = useState<ModelOption[]>([]);
+  const [selectedModel, setSelectedModel] = useState(AUTO_MODEL);
 
   const [fullName, setFullName] = useState('');
   const [designation, setDesignation] = useState('');
@@ -40,6 +43,30 @@ export function Settings({ path: _path }: { path?: string }) {
   useEffect(() => {
     loadData();
   }, []);
+
+  const activeKeyValid = provider === 'gemini' ? geminiStatus === 'valid' : openrouterStatus === 'valid';
+
+  useEffect(() => {
+    let cancelled = false;
+    setModelOptions([]);
+    getModelPreference(provider).then((model) => {
+      if (!cancelled) setSelectedModel(model);
+    });
+    if (activeKeyValid) {
+      const key = provider === 'gemini' ? geminiApiKey : openrouterApiKey;
+      listModels(provider, key.trim()).then((models) => {
+        if (!cancelled) setModelOptions(models);
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [provider, activeKeyValid]);
+
+  async function handleModelChange(modelId: string) {
+    setSelectedModel(modelId);
+    await saveModelPreference(provider, modelId);
+  }
 
   async function loadData() {
     const [savedProvider, geminiKey, openrouterKey, profile] = await Promise.all([
@@ -254,6 +281,29 @@ export function Settings({ path: _path }: { path?: string }) {
                 </p>
               )}
             </>
+          )}
+
+          {activeKeyValid && (
+            <div class="mt-4">
+              <label class="block text-xs font-medium text-gray-600 mb-1" for="ai-model">Model</label>
+              <select
+                id="ai-model"
+                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                value={selectedModel}
+                onChange={(e) => handleModelChange((e.target as HTMLSelectElement).value)}
+              >
+                <option value={AUTO_MODEL}>Latest Gemini Flash (automatic)</option>
+                {selectedModel !== AUTO_MODEL && !modelOptions.some((m) => m.id === selectedModel) && (
+                  <option value={selectedModel}>{selectedModel} (not in current list)</option>
+                )}
+                {modelOptions.map((m) => (
+                  <option key={m.id} value={m.id}>{m.name}</option>
+                ))}
+              </select>
+              <p class="mt-1 text-xs text-gray-500">
+                Automatic always uses the newest Flash model that the provider offers.
+              </p>
+            </div>
           )}
 
           {providerError && <p class="mt-2 text-sm text-red-600">{providerError}</p>}

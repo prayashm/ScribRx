@@ -15,6 +15,10 @@ vi.mock('@ai-sdk/openai', () => ({
   createOpenAI: () => () => ({ provider: 'openrouter-model' }),
 }));
 
+vi.mock('../lib/models', () => ({
+  resolveModelId: async () => 'test-model',
+}));
+
 describe('Gemini parser behavior', () => {
   beforeEach(() => {
     generateObjectMock.mockReset();

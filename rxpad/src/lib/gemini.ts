@@ -4,14 +4,16 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { PrescriptionDraftSchema } from '../schemas/prescription';
 import type { PrescriptionDraft } from '../schemas/prescription';
 
-export type AIProvider = 'gemini' | 'openrouter';
+import { resolveModelId, type AIProvider } from './models';
 
-function getGeminiModel(apiKey: string) {
+export type { AIProvider };
+
+function getGeminiModel(apiKey: string, modelId: string) {
   const google = createGoogleGenerativeAI({ apiKey });
-  return google('gemini-2.5-flash');
+  return google(modelId);
 }
 
-function getOpenRouterModel(apiKey: string) {
+function getOpenRouterModel(apiKey: string, modelId: string) {
   const openrouter = createOpenAI({
     apiKey,
     baseURL: 'https://openrouter.ai/api/v1',
@@ -20,11 +22,12 @@ function getOpenRouterModel(apiKey: string) {
       'X-Title': 'ScribRx',
     },
   });
-  return openrouter('google/gemini-2.0-flash-001');
+  return openrouter(modelId);
 }
 
-export function getModel(provider: AIProvider, apiKey: string) {
-  return provider === 'openrouter' ? getOpenRouterModel(apiKey) : getGeminiModel(apiKey);
+export async function getModel(provider: AIProvider, apiKey: string) {
+  const modelId = await resolveModelId(provider, apiKey);
+  return provider === 'openrouter' ? getOpenRouterModel(apiKey, modelId) : getGeminiModel(apiKey, modelId);
 }
 
 const PLACEHOLDER_VALUES = new Set(['string', 'unknown', 'undefined', 'null', 'n/a', 'na', 'none']);
@@ -151,7 +154,7 @@ export async function parsePrescriptionUpdate(
   currentState: PrescriptionDraft | null,
   input: { type: 'audio'; data: string; mimeType: string } | { type: 'text'; text: string }
 ): Promise<PrescriptionDraft> {
-  const model = getModel(provider, apiKey);
+  const model = await getModel(provider, apiKey);
 
   const userContent: Array<{ type: string; text?: string; data?: string; mimeType?: string; mediaType?: string }> = [];
 
@@ -196,7 +199,7 @@ export async function parsePrescriptionUpdate(
 
 export async function testApiKey(provider: AIProvider, apiKey: string): Promise<boolean> {
   try {
-    const model = getModel(provider, apiKey);
+    const model = await getModel(provider, apiKey);
     const { z } = await import('zod');
     await generateObject({
       model,
