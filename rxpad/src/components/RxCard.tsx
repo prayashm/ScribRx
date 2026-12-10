@@ -5,6 +5,8 @@ interface Props {
   canFinalize?: boolean;
   onFinalize?: () => void;
   finalizing?: boolean;
+  /** Medicines that must get a dose before the prescription can be finalized. */
+  missingDoses?: string[];
 }
 
 const PLACEHOLDER_VALUES = new Set(['string', 'unknown', 'undefined', 'null', 'n/a', 'na', 'none']);
@@ -19,7 +21,7 @@ function cleanText(value?: string): string | undefined {
   return isMeaningful(value) ? value.trim() : undefined;
 }
 
-export function RxCard({ draft, canFinalize, onFinalize, finalizing }: Props) {
+export function RxCard({ draft, canFinalize, onFinalize, finalizing, missingDoses }: Props) {
   const patientName = cleanText(draft.patient?.name);
   const complaints = cleanText(draft.complaints);
   const symptoms = cleanText(draft.symptoms);
@@ -138,6 +140,13 @@ export function RxCard({ draft, canFinalize, onFinalize, finalizing }: Props) {
             <span class="text-sm text-gray-600 italic">{notes}</span>
           </div>
         </div>
+      )}
+
+      {/* Missing doses */}
+      {missingDoses && missingDoses.length > 0 && (
+        <p class="px-3 py-2 border-t border-gray-100 text-sm text-amber-700">
+          ⚠️ Add a dose for {missingDoses.join(', ')} to finalize.
+        </p>
       )}
 
       {/* Finalize */}

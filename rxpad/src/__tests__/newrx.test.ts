@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergeDraft, canFinalizeDraft } from '../pages/NewRx';
+import { mergeDraft, canFinalizeDraft, medicinesMissingDose } from '../pages/NewRx';
 import type { PrescriptionDraft } from '../schemas/prescription';
 
 describe('NewRx draft merging and finalize checks', () => {
@@ -84,6 +84,26 @@ describe('NewRx draft merging and finalize checks', () => {
     expect(canFinalizeDraft({ ...base, medicines: [] })).toBe(false);
     expect(canFinalizeDraft({ ...base, medicines: [{ name: '   ' }] })).toBe(false);
     expect(canFinalizeDraft({ ...base, patient: { name: 'string', age: 32, gender: 'M' } })).toBe(false);
+  });
+
+  it('blocks finalizing until every medicine has a dose', () => {
+    const base: PrescriptionDraft = {
+      patient: { name: 'Ravi', age: 32, gender: 'M' },
+      medicines: [{ name: 'Dolo 650', dosage: '650mg' }, { name: 'Amoxicillin', frequency: 'TDS' }],
+      lab_tests: [],
+      follow_up_questions: [],
+    };
+
+    expect(canFinalizeDraft(base)).toBe(false);
+    expect(medicinesMissingDose(base)).toEqual(['Amoxicillin']);
+
+    for (const dosage of ['   ', 'string', 'n/a']) {
+      expect(canFinalizeDraft({ ...base, medicines: [{ name: 'Amoxicillin', dosage }] })).toBe(false);
+    }
+
+    const complete = { ...base, medicines: [base.medicines[0], { name: 'Amoxicillin', dosage: '500mg' }] };
+    expect(canFinalizeDraft(complete)).toBe(true);
+    expect(medicinesMissingDose(complete)).toEqual([]);
   });
 
   it('accepts age when provided as numeric string and does not require gender', () => {

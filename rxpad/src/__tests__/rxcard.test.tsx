@@ -14,6 +14,18 @@ describe('RxCard rendering guards', () => {
     follow_up_questions: [],
   };
 
+  it('names the medicines that need a dose', () => {
+    render(<RxCard draft={baseDraft} missingDoses={['Amoxicillin', 'Liv 52']} />);
+
+    expect(screen.getByText(/Add a dose for Amoxicillin, Liv 52 to finalize/)).toBeTruthy();
+  });
+
+  it('shows no dose warning when nothing is missing', () => {
+    render(<RxCard draft={baseDraft} missingDoses={[]} />);
+
+    expect(screen.queryByText(/Add a dose/)).toBeNull();
+  });
+
   it('does not render placeholder "string" literals', () => {
     const draft: PrescriptionDraft = {
       patient: { name: 'string' },

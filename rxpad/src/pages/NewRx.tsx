@@ -102,12 +102,18 @@ export function mergeDraft(current: PrescriptionDraft, result: PrescriptionDraft
   };
 }
 
+export function medicinesMissingDose(draft: PrescriptionDraft): string[] {
+  return (draft.medicines || [])
+    .filter((m) => isMeaningful(m.name) && !isMeaningful(m.dosage))
+    .map((m) => m.name.trim());
+}
+
 export function canFinalizeDraft(draft: PrescriptionDraft): boolean {
   const hasPatientName = isMeaningful(draft.patient?.name);
   const hasValidAge = normalizeAge((draft.patient as { age?: unknown } | undefined)?.age) !== undefined;
   const totalMeds = draft.medicines?.length || 0;
   const validMeds = (draft.medicines || []).filter((m) => isMeaningful(m.name)).length;
-  return hasPatientName && hasValidAge && totalMeds > 0 && validMeds === totalMeds;
+  return hasPatientName && hasValidAge && totalMeds > 0 && validMeds === totalMeds && medicinesMissingDose(draft).length === 0;
 }
 
 let msgId = 0;
@@ -448,6 +454,7 @@ export function NewRx({ editDraft: _editDraft }: Props) {
                     <RxCard
                       draft={msg.draft}
                       canFinalize={canFinalize && msg.id === messages[messages.length - 1]?.id}
+                      missingDoses={msg.id === messages[messages.length - 1]?.id ? medicinesMissingDose(draft) : undefined}
                       onFinalize={() => setShowConfirm(true)}
                       finalizing={finalizing}
                     />
