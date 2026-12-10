@@ -16,9 +16,16 @@ const ERROR_MESSAGES: Record<string, string> = {
   'not-allowed': 'Microphone access denied. Allow it in your browser settings.',
   'service-not-allowed': 'Microphone access denied. Allow it in your browser settings.',
   'audio-capture': 'No microphone found.',
-  network: 'Voice input needs an internet connection.',
   'no-speech': "Didn't catch that. Please try again.",
 };
+
+// Browsers report 'network' when they can't reach their speech service. Some Chromium
+// browsers, such as Brave, report it every time, even when the device is online.
+function getNetworkErrorMessage() {
+  return navigator.onLine === false
+    ? 'Voice input needs an internet connection.'
+    : "Couldn't reach this browser's speech service. Try Chrome or Safari, or type instead.";
+}
 
 function getSpeechRecognition() {
   return (globalThis as any).SpeechRecognition || (globalThis as any).webkitSpeechRecognition;
@@ -137,7 +144,7 @@ export function VoiceRecorder({ onTranscript, disabled }: Props) {
       };
       recognition.onerror = (event: any) => {
         console.error('Speech recognition error:', event.error);
-        const message = ERROR_MESSAGES[event.error];
+        const message = event.error === 'network' ? getNetworkErrorMessage() : ERROR_MESSAGES[event.error];
         if (message) setError(message);
       };
       recognition.onend = finish;

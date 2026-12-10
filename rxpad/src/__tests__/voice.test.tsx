@@ -117,6 +117,28 @@ describe('ChatInput dictation', () => {
     expect(screen.getByLabelText('Start dictation')).toBeTruthy();
   });
 
+  it('does not blame the internet when an online browser cannot reach its speech service', async () => {
+    render(<ChatInput onSend={vi.fn()} />);
+
+    fireEvent.click(screen.getByLabelText('Start dictation'));
+    FakeSpeechRecognition.last.onerror?.({ error: 'network' });
+    FakeSpeechRecognition.last.onend?.();
+
+    expect(await screen.findByText(/Try Chrome or Safari, or type instead/)).toBeTruthy();
+  });
+
+  it('asks for a connection when the device is offline', async () => {
+    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    render(<ChatInput onSend={vi.fn()} />);
+
+    fireEvent.click(screen.getByLabelText('Start dictation'));
+    FakeSpeechRecognition.last.onerror?.({ error: 'network' });
+    FakeSpeechRecognition.last.onend?.();
+
+    expect(await screen.findByText(/needs an internet connection/)).toBeTruthy();
+    onLine.mockRestore();
+  });
+
   it('hides the mic and keeps typing available in unsupported browsers', () => {
     vi.stubGlobal('SpeechRecognition', undefined);
     vi.stubGlobal('webkitSpeechRecognition', undefined);
