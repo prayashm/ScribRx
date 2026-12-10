@@ -3,6 +3,7 @@ import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import { PrescriptionDraftSchema } from '../schemas/prescription';
 import type { PrescriptionDraft } from '../schemas/prescription';
+import { withZeroRetention } from './zeroRetention';
 
 export type AIProvider = 'gemini' | 'openrouter';
 
@@ -24,8 +25,9 @@ function getOpenRouterModel(apiKey: string) {
       'HTTP-Referer': window.location.origin,
       'X-Title': 'ScribRx',
     },
+    fetch: withZeroRetention(),
   });
-  return openrouter(OPENROUTER_MODEL);
+  return openrouter.chat(OPENROUTER_MODEL);
 }
 
 export function getModel(provider: AIProvider, apiKey: string) {

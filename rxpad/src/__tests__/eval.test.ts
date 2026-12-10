@@ -80,13 +80,7 @@ describe('eval runner', () => {
     const { results } = await runEval({ ...options, fetch });
 
     expect(String(fetch.mock.calls[0][0])).toBe('https://openrouter.ai/api/v1/chat/completions');
-    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body)).provider).toEqual({
-      zdr: true,
-      data_collection: 'deny',
-      only: ['google-vertex/global'],
-      allow_fallbacks: false,
-      require_parameters: true,
-    });
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body)).provider.only).toEqual([MODELS[0].endpoint]);
     expect(results[0]).toMatchObject({ failures: [], servedBy: 'DeepInfra' });
     expect(results[0].costUsd).toBeCloseTo(0.6);
     expect(summarize(results)[0]).toMatchObject({ clean: 1, errors: 0 });

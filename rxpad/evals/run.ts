@@ -1,5 +1,6 @@
 import { createOpenAI } from '@ai-sdk/openai';
 import { parseWithModel } from '../src/lib/gemini';
+import { withZeroRetention } from '../src/lib/zeroRetention';
 import { mergeDraft } from '../src/pages/NewRx';
 import type { EvalCase } from './cases';
 import { scoreDraft, type Failure } from './score';
@@ -60,24 +61,10 @@ async function runCase(
   const baseFetch = options.fetch ?? globalThis.fetch;
   const usage = { input: 0, output: 0, servedBy: undefined as string | undefined };
 
-  // The AI SDK has no option for OpenRouter's routing settings, so add them to the
-  // request here and read the serving host and token usage from the response.
-  const routedFetch: typeof globalThis.fetch = async (url, init) => {
-    const body = JSON.parse(String(init?.body));
-    const response = await baseFetch(url, {
-      ...init,
-      body: JSON.stringify({
-        ...body,
-        temperature: 0,
-        provider: {
-          zdr: true,
-          data_collection: 'deny',
-          only: [config.endpoint],
-          allow_fallbacks: false,
-          require_parameters: true,
-        },
-      }),
-    });
+  // Read the serving host and token usage from the response, after the same zero-
+  // retention routing the app and Worker use.
+  const routedFetch = withZeroRetention({ only: [config.endpoint], temperature: 0 }, async (url, init) => {
+    const response = await baseFetch(url, init);
     if (response.ok) {
       const data = await response.clone().json();
       usage.input += data.usage?.prompt_tokens ?? 0;
@@ -85,7 +72,7 @@ async function runCase(
       usage.servedBy = data.provider ?? usage.servedBy;
     }
     return response;
-  };
+  });
 
   const model = createOpenAI({
     apiKey: options.apiKey,

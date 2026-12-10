@@ -13,7 +13,9 @@ vi.mock('@ai-sdk/google', () => ({
 }));
 
 vi.mock('@ai-sdk/openai', () => ({
-  createOpenAI: () => (modelId: string) => ({ provider: 'openrouter-model', modelId }),
+  createOpenAI: () => ({
+    chat: (modelId: string) => ({ provider: 'openrouter-model', modelId }),
+  }),
 }));
 
 describe('Gemini parser behavior', () => {
