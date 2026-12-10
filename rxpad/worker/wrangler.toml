@@ -11,8 +11,8 @@ enabled = false
 # with no safety retention, and support every setting the Worker sends.
 MODEL = "anthropic/claude-haiku-5.5"
 ENDPOINTS = "google-vertex/global"
-# Set this to your deployed app's origin before deploying.
-ALLOWED_ORIGINS = "http://localhost:5173"
+# Comma-separated. Keep localhost for local development.
+ALLOWED_ORIGINS = "https://rx.drkhilar.com,http://localhost:5173"
 IP_DAILY_LIMIT = "60"
 # At about $0.0006 per request, 1000 requests is about $0.60 a day.
 GLOBAL_DAILY_LIMIT = "1000"
