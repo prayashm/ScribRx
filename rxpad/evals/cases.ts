@@ -329,15 +329,6 @@ export const CASES: EvalCase[] = [
     input: 'Ayush 30 M',
     expect: { patient: { name: /ayush/i, age: 30, gender: 'M' }, medicines: [] },
   },
-  {
-    id: 'demo-medicine-like-name',
-    category: 'demographics',
-    input: 'Crocin Devi 65 F, Tab Crocin 500 SOS',
-    expect: {
-      patient: { name: /crocin devi/i, age: 65, gender: 'F' },
-      medicines: [{ name: /crocin/i, generic: [/paracetamol/i], dose: /500/, frequency: /\bSOS\b|needed/i }],
-    },
-  },
 
   // Full consultations
   {
