@@ -14,11 +14,15 @@ export interface ModelConfig {
   outputPrice: number;
 }
 
+// Cheapest first, so a run stopped by the cost limit still covers the most candidates.
+// Every model except the Gemini baseline has no safety retention on this endpoint.
 export const MODELS: ModelConfig[] = [
+  { label: 'Claude Haiku 5.5 / Vertex', id: 'anthropic/claude-haiku-5.5', endpoint: 'google-vertex/global', inputPrice: 0.1, outputPrice: 0.5 },
   { label: 'DeepSeek V4.1 Flash / DeepInfra', id: 'deepseek/deepseek-v4.1-flash', endpoint: 'deepinfra/fp8', inputPrice: 0.14, outputPrice: 0.42 },
-  { label: 'DeepSeek V4.1 Flash / Fireworks', id: 'deepseek/deepseek-v4.1-flash', endpoint: 'fireworks/spot', inputPrice: 0.15, outputPrice: 0.6 },
-  { label: 'Gemini 3.5 Flash Lite / Vertex', id: 'google/gemini-3.5-flash-lite', endpoint: 'google-vertex/global', inputPrice: 0.3, outputPrice: 2.5 },
-  { label: 'Gemini 3.8 Flash / Vertex', id: 'google/gemini-3.8-flash', endpoint: 'google-vertex/global', inputPrice: 0.75, outputPrice: 3.75 },
+  { label: 'DeepSeek V4 Pro / DeepInfra', id: 'deepseek/deepseek-v4-pro', endpoint: 'deepinfra/fp8/flex', inputPrice: 1.04, outputPrice: 2.08 },
+  { label: 'Gemini 3.8 Flash / Vertex (baseline, has safety retention)', id: 'google/gemini-3.8-flash', endpoint: 'google-vertex/global', inputPrice: 0.75, outputPrice: 3.75 },
+  { label: 'GPT-6.1 Terra / Azure', id: 'openai/gpt-6.1-terra', endpoint: 'azure', inputPrice: 1, outputPrice: 5 },
+  { label: 'Claude Sonnet 5.5 / Vertex', id: 'anthropic/claude-sonnet-5.5', endpoint: 'google-vertex/global', inputPrice: 2, outputPrice: 10 },
 ];
 
 export interface CaseResult {

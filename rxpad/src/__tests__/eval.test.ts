@@ -83,12 +83,12 @@ describe('eval runner', () => {
     expect(JSON.parse(String(fetch.mock.calls[0][1]?.body)).provider).toEqual({
       zdr: true,
       data_collection: 'deny',
-      only: ['deepinfra/fp8'],
+      only: ['google-vertex/global'],
       allow_fallbacks: false,
       require_parameters: true,
     });
     expect(results[0]).toMatchObject({ failures: [], servedBy: 'DeepInfra' });
-    expect(results[0].costUsd).toBeCloseTo(0.56);
+    expect(results[0].costUsd).toBeCloseTo(0.6);
     expect(summarize(results)[0]).toMatchObject({ clean: 1, errors: 0 });
   });
 

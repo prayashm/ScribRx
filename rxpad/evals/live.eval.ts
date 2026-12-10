@@ -5,7 +5,7 @@ import { formatReport, MODELS, runEval } from './run';
 
 // Calls real models and spends real credits, so it only runs through `npm run eval`.
 const apiKey = process.env.OPENROUTER_API_KEY;
-const maxCostUsd = Number(process.env.EVAL_MAX_COST_USD ?? 1);
+const maxCostUsd = Number(process.env.EVAL_MAX_COST_USD ?? 3);
 
 it.skipIf(!apiKey)('compares models on prescription parsing', async () => {
   const total = CASES.length * MODELS.length * 2;
