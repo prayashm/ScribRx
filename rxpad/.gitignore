@@ -25,3 +25,8 @@ dist-ssr
 
 # Model evaluation output
 evals/results
+
+# Secrets and local Worker state
+.env
+.dev.vars*
+.wrangler
