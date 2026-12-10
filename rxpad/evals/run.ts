@@ -13,14 +13,16 @@ export interface ModelConfig {
   /** USD per million tokens, for cost tracking. */
   inputPrice: number;
   outputPrice: number;
+  /** Set only where the endpoint supports it: require_parameters rejects it otherwise. */
+  temperature?: number;
 }
 
 // Cheapest first, so a run stopped by the cost limit still covers the most candidates.
 // Every model except the Gemini baseline has no safety retention on this endpoint.
 export const MODELS: ModelConfig[] = [
   { label: 'Claude Haiku 5.5 / Vertex', id: 'anthropic/claude-haiku-5.5', endpoint: 'google-vertex/global', inputPrice: 0.1, outputPrice: 0.5 },
-  { label: 'DeepSeek V4.1 Flash / DeepInfra', id: 'deepseek/deepseek-v4.1-flash', endpoint: 'deepinfra/fp8', inputPrice: 0.14, outputPrice: 0.42 },
-  { label: 'DeepSeek V4 Pro / DeepInfra', id: 'deepseek/deepseek-v4-pro', endpoint: 'deepinfra/fp8/flex', inputPrice: 1.04, outputPrice: 2.08 },
+  { label: 'DeepSeek V4.1 Flash / DeepInfra', id: 'deepseek/deepseek-v4.1-flash', endpoint: 'deepinfra/fp8', inputPrice: 0.14, outputPrice: 0.42, temperature: 0 },
+  { label: 'DeepSeek V4 Pro / DeepInfra', id: 'deepseek/deepseek-v4-pro', endpoint: 'deepinfra/fp8/flex', inputPrice: 1.04, outputPrice: 2.08, temperature: 0 },
   { label: 'Gemini 3.8 Flash / Vertex (baseline, has safety retention)', id: 'google/gemini-3.8-flash', endpoint: 'google-vertex/global', inputPrice: 0.75, outputPrice: 3.75 },
   { label: 'GPT-6.1 Terra / Azure', id: 'openai/gpt-6.1-terra', endpoint: 'azure', inputPrice: 1, outputPrice: 5 },
   { label: 'Claude Sonnet 5.5 / Vertex', id: 'anthropic/claude-sonnet-5.5', endpoint: 'google-vertex/global', inputPrice: 2, outputPrice: 10 },
@@ -63,7 +65,7 @@ async function runCase(
 
   // Read the serving host and token usage from the response, after the same zero-
   // retention routing the app and Worker use.
-  const routedFetch = withZeroRetention({ only: [config.endpoint], temperature: 0 }, async (url, init) => {
+  const routedFetch = withZeroRetention({ only: [config.endpoint], temperature: config.temperature }, async (url, init) => {
     const response = await baseFetch(url, init);
     if (response.ok) {
       const data = await response.clone().json();

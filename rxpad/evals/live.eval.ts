@@ -6,19 +6,22 @@ import { formatReport, MODELS, runEval } from './run';
 // Calls real models and spends real credits, so it only runs through `npm run eval`.
 const apiKey = process.env.OPENROUTER_API_KEY?.trim();
 const maxCostUsd = Number(process.env.EVAL_MAX_COST_USD ?? 3);
+// Comma-separated parts of model labels, to run only some models.
+const filters = process.env.EVAL_MODELS?.split(',').map((f) => f.trim().toLowerCase());
+const models = MODELS.filter((m) => !filters || filters.some((f) => m.label.toLowerCase().includes(f)));
 
 it.skipIf(!apiKey)('compares models on prescription parsing', async () => {
   if (!apiKey!.startsWith('sk-or-')) {
     throw new Error('OPENROUTER_API_KEY is not an OpenRouter key. OpenRouter keys start with "sk-or-".');
   }
 
-  const total = CASES.length * MODELS.length * 2;
+  const total = CASES.length * models.length * 2;
   let done = 0;
 
   const { results, stoppedForCost } = await runEval({
     apiKey: apiKey!,
     cases: CASES,
-    models: MODELS,
+    models,
     repeats: 2,
     concurrency: 4,
     maxCostUsd,
