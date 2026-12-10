@@ -7,14 +7,15 @@ compatibility_date = "2026-11-01"
 enabled = false
 
 [vars]
-# Placeholder until the eval picks a model (npm run eval). Must have an endpoint on
-# OpenRouter's zero-retention list with no safety retention.
-MODEL = "deepseek/deepseek-v4.1-flash"
-ENDPOINTS = "deepinfra/fp8"
+# Chosen by `npm run eval`. The endpoint must be on OpenRouter's zero-retention list
+# with no safety retention, and support every setting the Worker sends.
+MODEL = "anthropic/claude-sonnet-5.5"
+ENDPOINTS = "google-vertex/global"
 # Set this to your deployed app's origin before deploying.
 ALLOWED_ORIGINS = "http://localhost:5173"
 IP_DAILY_LIMIT = "60"
-GLOBAL_DAILY_LIMIT = "1000"
+# At about $0.008 per request, 300 requests is about $2.40 a day.
+GLOBAL_DAILY_LIMIT = "300"
 
 [[durable_objects.bindings]]
 name = "USAGE_LIMITER"

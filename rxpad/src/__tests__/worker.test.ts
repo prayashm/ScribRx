@@ -83,7 +83,6 @@ describe('AI Worker', () => {
     const sent = JSON.parse(String(ai.mock.calls[0][1]?.body));
     expect(sent.model).toBe('test/model');
     expect(sent.max_tokens).toBe(2000);
-    expect(sent.temperature).toBe(0);
     expect(sent.provider).toEqual({
       zdr: true,
       data_collection: 'deny',

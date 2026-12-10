@@ -99,7 +99,6 @@ export async function handleRequest(
     fetch: withZeroRetention(
       {
         only: env.ENDPOINTS.split(',').map((e) => e.trim()),
-        temperature: 0,
         maxTokens: MAX_OUTPUT_TOKENS,
       },
       fetchImpl
