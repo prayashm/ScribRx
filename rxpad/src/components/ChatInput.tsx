@@ -1,4 +1,5 @@
-import { useState, useRef } from 'preact/hooks';
+import { useState, useRef, useEffect } from 'preact/hooks';
+import { VoiceRecorder } from './VoiceRecorder';
 
 interface Props {
   onSend: (text: string) => void;
@@ -9,35 +10,40 @@ export function ChatInput({ onSend, disabled }: Props) {
   const [text, setText] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    if (text) el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  }, [text]);
+
   function handleSubmit() {
     const t = text.trim();
     if (!t) return;
     onSend(t);
     setText('');
-    if (textareaRef.current) textareaRef.current.style.height = 'auto';
   }
 
-  function autoResize(el: HTMLTextAreaElement) {
-    el.style.height = 'auto';
-    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  // Dictation lands in the text box, not straight in the chat, so the doctor can
+  // correct misheard drug names and doses before sending.
+  function handleTranscript(transcript: string) {
+    setText((current) => (current.trim() ? `${current.trimEnd()} ${transcript}` : transcript));
+    textareaRef.current?.focus();
   }
 
   return (
-    <div class="flex items-end gap-2 px-3 py-2 bg-white border-t">
+    <div class="relative flex items-end gap-2 px-3 py-2 bg-white border-t">
       <textarea
         ref={textareaRef}
         class="flex-1 bg-gray-100 rounded-2xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-sky-400 resize-none overflow-hidden"
-        placeholder="Type a prescription..."
+        placeholder="Type or dictate a prescription..."
         value={text}
-        onInput={(e) => {
-          const el = e.target as HTMLTextAreaElement;
-          setText(el.value);
-          autoResize(el);
-        }}
+        onInput={(e) => setText((e.target as HTMLTextAreaElement).value)}
         disabled={disabled}
         rows={1}
         style="max-height: 120px;"
       />
+      <VoiceRecorder onTranscript={handleTranscript} disabled={disabled} />
       <button
         onClick={handleSubmit}
         disabled={disabled || !text.trim()}

@@ -1,159 +1,216 @@
-import { useState, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 
 interface Props {
   onTranscript: (text: string) => void;
   disabled?: boolean;
 }
 
-const SpeechRecognition =
-  (globalThis as any).SpeechRecognition || (globalThis as any).webkitSpeechRecognition;
+interface SpeechResult {
+  isFinal: boolean;
+  0: { transcript: string };
+}
 
-export function VoiceRecorder({ onTranscript, disabled }: Props) {
-  const [state, setState] = useState<'idle' | 'listening' | 'error'>('idle');
-  const [interim, setInterim] = useState('');
-  const [duration, setDuration] = useState(0);
-  const recognitionRef = useRef<any>(null);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const finalTranscript = useRef('');
-  const stateRef = useRef(state);
-  stateRef.current = state;
+const STOP_TIMEOUT_MS = 3000;
 
-  if (!SpeechRecognition) {
-    return (
-      <div class="text-center p-4">
-        <p class="text-sm text-gray-500">Voice input not supported in this browser.</p>
-        <p class="text-xs text-gray-400 mt-1">Use text input instead, or try Chrome.</p>
-      </div>
-    );
+const ERROR_MESSAGES: Record<string, string> = {
+  'not-allowed': 'Microphone access denied. Allow it in your browser settings.',
+  'service-not-allowed': 'Microphone access denied. Allow it in your browser settings.',
+  'audio-capture': 'No microphone found.',
+  network: 'Voice input needs an internet connection.',
+  'no-speech': "Didn't catch that. Please try again.",
+};
+
+function getSpeechRecognition() {
+  return (globalThis as any).SpeechRecognition || (globalThis as any).webkitSpeechRecognition;
+}
+
+function isRepeatOf(text: string, earlier: string) {
+  return text.toLowerCase().startsWith(earlier.toLowerCase());
+}
+
+/**
+ * Combines speech results into text. Android Chrome repeats everything said so
+ * far in each new result, so with `cumulative` a result that extends the previous
+ * one replaces it instead of being added to it.
+ */
+export function buildTranscript(results: ArrayLike<SpeechResult>, cumulative = false) {
+  const finals: string[] = [];
+  const interims: string[] = [];
+
+  for (const result of Array.from(results)) {
+    const text = result[0].transcript.trim();
+    if (!text) continue;
+
+    if (!result.isFinal) {
+      interims.push(text);
+    } else if (cumulative && finals.length > 0 && isRepeatOf(text, finals[finals.length - 1])) {
+      finals[finals.length - 1] = text;
+    } else {
+      finals.push(text);
+    }
   }
 
-  const cleanup = () => {
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-    if (recognitionRef.current) {
-      try { recognitionRef.current.stop(); } catch {}
-      recognitionRef.current = null;
-    }
-  };
+  const interim = interims.join(' ');
+  if (cumulative && interim && finals.length > 0 && isRepeatOf(interim, finals[finals.length - 1])) {
+    finals.pop();
+  }
 
-  const handleStart = () => {
+  return { final: finals.join(' '), interim };
+}
+
+function formatTime(seconds: number) {
+  const min = Math.floor(seconds / 60);
+  const sec = seconds % 60;
+  return `${min}:${sec.toString().padStart(2, '0')}`;
+}
+
+export function VoiceRecorder({ onTranscript, disabled }: Props) {
+  const [state, setState] = useState<'idle' | 'listening' | 'stopping'>('idle');
+  const [interim, setInterim] = useState('');
+  const [duration, setDuration] = useState(0);
+  const [error, setError] = useState('');
+  const recognitionRef = useRef<any>(null);
+  const transcriptRef = useRef('');
+  const durationTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onTranscriptRef = useRef(onTranscript);
+  onTranscriptRef.current = onTranscript;
+
+  function clearTimers() {
+    if (durationTimerRef.current) clearInterval(durationTimerRef.current);
+    if (stopTimerRef.current) clearTimeout(stopTimerRef.current);
+    durationTimerRef.current = null;
+    stopTimerRef.current = null;
+  }
+
+  function detach() {
+    const recognition = recognitionRef.current;
+    if (recognition) {
+      recognition.onresult = null;
+      recognition.onerror = null;
+      recognition.onend = null;
+    }
+    recognitionRef.current = null;
+    return recognition;
+  }
+
+  // Runs once the browser has finished, so words still being processed when the
+  // doctor tapped stop are included.
+  function finish() {
+    clearTimers();
+    detach();
+    setState('idle');
+    setInterim('');
+    setDuration(0);
+    const text = transcriptRef.current.trim();
+    transcriptRef.current = '';
+    if (text) onTranscriptRef.current(text);
+  }
+
+  useEffect(
+    () => () => {
+      clearTimers();
+      detach()?.abort();
+    },
+    []
+  );
+
+  const SpeechRecognition = getSpeechRecognition();
+  if (!SpeechRecognition) return null;
+
+  function handleStart() {
+    setError('');
+    transcriptRef.current = '';
+    setInterim('');
+
     try {
       const recognition = new SpeechRecognition();
       recognition.continuous = true;
       recognition.interimResults = true;
       recognition.lang = 'en-IN';
-
-      finalTranscript.current = '';
-      setInterim('');
+      const cumulative = /Android/i.test(navigator.userAgent);
 
       recognition.onresult = (event: any) => {
-        let final = '';
-        let interimText = '';
-        for (let i = 0; i < event.results.length; i++) {
-          if (event.results[i].isFinal) {
-            final += event.results[i][0].transcript + ' ';
-          } else {
-            interimText += event.results[i][0].transcript;
-          }
-        }
-        finalTranscript.current = final;
-        setInterim(interimText);
+        const transcript = buildTranscript(event.results, cumulative);
+        transcriptRef.current = [transcript.final, transcript.interim].filter(Boolean).join(' ');
+        setInterim(transcript.interim);
       };
-
       recognition.onerror = (event: any) => {
         console.error('Speech recognition error:', event.error);
-        if (event.error === 'not-allowed') {
-          cleanup();
-          setState('error');
-          return;
-        }
+        const message = ERROR_MESSAGES[event.error];
+        if (message) setError(message);
       };
-
-      recognition.onend = () => {
-        if (stateRef.current !== 'listening') return;
-        const text = (finalTranscript.current + interim).trim();
-        cleanup();
-        setState('idle');
-        setInterim('');
-        setDuration(0);
-        if (text) onTranscript(text);
-      };
+      recognition.onend = finish;
 
       recognition.start();
       recognitionRef.current = recognition;
       setState('listening');
       setDuration(0);
-      timerRef.current = setInterval(() => setDuration((d) => d + 1), 1000);
-    } catch {
-      setState('error');
+      durationTimerRef.current = setInterval(() => setDuration((d) => d + 1), 1000);
+    } catch (err) {
+      console.error('Could not start speech recognition:', err);
+      setError('Could not start voice input. Please try again.');
     }
-  };
+  }
 
-  const handleStop = () => {
-    const text = (finalTranscript.current).trim();
-    cleanup();
-    setState('idle');
-    setInterim('');
-    setDuration(0);
-    if (text) onTranscript(text);
-  };
-
-  const formatTime = (s: number) => {
-    const min = Math.floor(s / 60);
-    const sec = s % 60;
-    return `${min}:${sec.toString().padStart(2, '0')}`;
-  };
-
-  if (state === 'error') {
-    return (
-      <div class="text-center p-4">
-        <p class="text-sm text-red-600 mb-2">Microphone access denied.</p>
-        <p class="text-xs text-gray-500">Please allow microphone access in your browser settings.</p>
-        <button onClick={() => setState('idle')} class="mt-2 text-blue-600 text-sm underline">
-          Try again
-        </button>
-      </div>
-    );
+  function handleStop() {
+    setState('stopping');
+    if (durationTimerRef.current) clearInterval(durationTimerRef.current);
+    durationTimerRef.current = null;
+    stopTimerRef.current = setTimeout(finish, STOP_TIMEOUT_MS);
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      finish();
+    }
   }
 
   return (
-    <div class="py-3">
-      <div class="flex items-center justify-center gap-4">
-        {state === 'idle' ? (
-          <button
-            onClick={handleStart}
-            disabled={disabled}
-            class="w-14 h-14 rounded-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 flex items-center justify-center text-white shadow-lg transition-all"
-            aria-label="Start recording"
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z" />
-              <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z" />
-            </svg>
-          </button>
-        ) : (
-          <>
-            <div class="flex items-center gap-2">
-              <span class="w-3 h-3 bg-red-500 rounded-full animate-pulse" />
-              <span class="text-sm font-medium text-gray-700">{formatTime(duration)}</span>
+    <>
+      {(state !== 'idle' || error) && (
+        <div class="absolute bottom-full left-0 right-0 px-4 py-2 bg-white border-t text-sm" aria-live="polite">
+          {error ? (
+            <div class="flex items-center justify-between gap-3">
+              <p class="text-red-600">{error}</p>
+              <button onClick={() => setError('')} class="text-gray-500 underline shrink-0">
+                Dismiss
+              </button>
             </div>
-            <button
-              onClick={handleStop}
-              class="w-14 h-14 rounded-full bg-red-600 hover:bg-red-700 flex items-center justify-center text-white shadow-lg transition-all"
-              aria-label="Stop recording"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <rect x="6" y="6" width="12" height="12" rx="2" />
-              </svg>
-            </button>
-          </>
-        )}
-      </div>
-      {interim && (
-        <p class="text-xs text-gray-400 text-center mt-2 italic">{interim}</p>
+          ) : (
+            <div class="flex items-center gap-2 text-gray-700">
+              <span class="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse shrink-0" />
+              <span class="font-medium shrink-0">
+                {state === 'stopping' ? 'Finishing...' : `Listening ${formatTime(duration)}`}
+              </span>
+              {interim && <span class="text-gray-400 italic truncate">{interim}</span>}
+            </div>
+          )}
+        </div>
       )}
-    </div>
+      {state === 'idle' ? (
+        <button
+          onClick={handleStart}
+          disabled={disabled}
+          class="w-10 h-10 rounded-full bg-gray-100 text-gray-700 flex items-center justify-center shrink-0 disabled:opacity-40"
+          aria-label="Start dictation"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z" />
+            <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z" />
+          </svg>
+        </button>
+      ) : (
+        <button
+          onClick={handleStop}
+          disabled={state === 'stopping'}
+          class="w-10 h-10 rounded-full bg-red-600 text-white flex items-center justify-center shrink-0 disabled:opacity-60"
+          aria-label="Stop dictation"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="6" width="12" height="12" rx="2" />
+          </svg>
+        </button>
+      )}
+    </>
   );
 }
