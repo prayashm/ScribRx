@@ -1,0 +1,25 @@
+name = "scribrx-ai"
+main = "index.ts"
+compatibility_date = "2026-11-01"
+
+# Prescription text must never reach Cloudflare's logs.
+[observability]
+enabled = false
+
+[vars]
+# Placeholder until the eval picks a model (npm run eval). Must have an endpoint on
+# OpenRouter's zero-retention list with no safety retention.
+MODEL = "deepseek/deepseek-v4.1-flash"
+ENDPOINTS = "deepinfra/fp8"
+# Set this to your deployed app's origin before deploying.
+ALLOWED_ORIGINS = "http://localhost:5173"
+IP_DAILY_LIMIT = "60"
+GLOBAL_DAILY_LIMIT = "1000"
+
+[[durable_objects.bindings]]
+name = "USAGE_LIMITER"
+class_name = "UsageLimiter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["UsageLimiter"]
