@@ -66,6 +66,30 @@ export const PrescriptionDraftSchema = z.object({
   follow_up_questions: z.preprocess(normalizeStringList, z.array(z.string()).default([])).describe('Questions to ask the doctor about missing critical info. E.g. "What is the dosage for Amoxicillin?", "How many days should Paracetamol be taken?", "Patient name?". Only ask about genuinely missing info, not optional fields like instructions.'),
 });
 
+/**
+ * The JSON schema sent to the model. Fields built with z.preprocess must be listed as
+ * required, even when they accept undefined: without that, the live eval shows models
+ * (Gemini most of all) dropping doses, durations, and whole medicines the doctor dictated.
+ * Zod 4.6 no longer lists them, so they are added back here.
+ */
+export function prescriptionDraftModelSchema() {
+  return z.toJSONSchema(PrescriptionDraftSchema, {
+    target: 'draft-7',
+    io: 'input',
+    reused: 'inline',
+    override: ({ zodSchema, jsonSchema }) => {
+      const def = zodSchema._zod.def;
+      if (def.type !== 'object') return;
+      const { shape } = def;
+      const required = new Set(jsonSchema.required);
+      jsonSchema.required = Object.keys(shape).filter(
+        (key) => required.has(key) || shape[key]._zod.def.type === 'pipe'
+      );
+      jsonSchema.additionalProperties = false;
+    },
+  });
+}
+
 export type Medicine = z.infer<typeof MedicineSchema>;
 export type Patient = z.infer<typeof PatientSchema>;
 export type PrescriptionDraft = z.infer<typeof PrescriptionDraftSchema>;

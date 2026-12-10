@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MedicineSchema, PrescriptionDraftSchema } from '../schemas/prescription';
+import { MedicineSchema, PrescriptionDraftSchema, prescriptionDraftModelSchema } from '../schemas/prescription';
 
 describe('Prescription schema edge cases', () => {
   it('applies defaults for missing top-level optional collections', () => {
@@ -61,5 +61,25 @@ describe('Prescription schema edge cases', () => {
     expect(parsed.lab_tests).toEqual(['CBC']);
     expect(parsed.notes).toBeUndefined();
     expect(parsed.follow_up_questions).toEqual(['What is duration?']);
+  });
+});
+
+describe('prescriptionDraftModelSchema', () => {
+  // The eval regressed badly on Gemini when these stopped being required, so a zod
+  // upgrade that changes this list has to go through `npm run eval` first.
+  it('tells the model which fields to always fill', () => {
+    const schema = prescriptionDraftModelSchema() as any;
+
+    expect(schema.required).toEqual(['complaints', 'symptoms', 'examination', 'diagnosis', 'lab_tests', 'notes', 'follow_up_questions']);
+    expect(schema.properties.patient.required).toEqual(['name', 'phone']);
+    expect(schema.properties.medicines.items.required).toEqual(['name', 'genericName', 'dosage', 'frequency', 'duration', 'instructions']);
+  });
+
+  it('allows no extra properties on any object', () => {
+    const schema = prescriptionDraftModelSchema() as any;
+
+    expect(schema.additionalProperties).toBe(false);
+    expect(schema.properties.patient.additionalProperties).toBe(false);
+    expect(schema.properties.medicines.items.additionalProperties).toBe(false);
   });
 });

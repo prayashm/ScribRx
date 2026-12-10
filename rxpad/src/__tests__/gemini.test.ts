@@ -4,7 +4,8 @@ import { testOpenRouterKey } from '../lib/openrouter';
 
 const generateObjectMock = vi.hoisted(() => vi.fn());
 
-vi.mock('ai', () => ({
+vi.mock('ai', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('ai')>()),
   generateObject: generateObjectMock,
 }));
 

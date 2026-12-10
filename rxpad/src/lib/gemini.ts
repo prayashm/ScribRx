@@ -1,7 +1,7 @@
-import { generateObject, type LanguageModel } from 'ai';
+import { generateObject, jsonSchema, type JSONSchema7, type LanguageModel } from 'ai';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
-import { PrescriptionDraftSchema } from '../schemas/prescription';
+import { PrescriptionDraftSchema, prescriptionDraftModelSchema } from '../schemas/prescription';
 import type { PrescriptionDraft } from '../schemas/prescription';
 import { getHostedAIUrl, parseWithHostedAI } from './hostedAI';
 import { withZeroRetention } from './zeroRetention';
@@ -132,6 +132,13 @@ function applyDemographicHeuristic(draft: PrescriptionDraft, inputText: string):
   return draft;
 }
 
+const draftSchemaForModel = jsonSchema<PrescriptionDraft>(() => prescriptionDraftModelSchema() as JSONSchema7, {
+  validate: (value) => {
+    const result = PrescriptionDraftSchema.safeParse(value);
+    return result.success ? { success: true, value: result.data } : { success: false, error: result.error };
+  },
+});
+
 const SYSTEM_PROMPT = `You are a medical prescription assistant for qualified Indian doctors.
 You parse the doctor's voice notes or text messages into structured prescription data.
 
@@ -207,7 +214,7 @@ export async function parseWithModel(
 
   const { object } = await generateObject({
     model,
-    schema: PrescriptionDraftSchema,
+    schema: draftSchemaForModel,
     system: SYSTEM_PROMPT,
     messages: [{ role: 'user', content: userContent as any }],
   });
