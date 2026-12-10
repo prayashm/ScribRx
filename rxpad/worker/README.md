@@ -25,7 +25,7 @@ can fake an origin. Until sign-in exists, these limits are what protect you.
    npx wrangler deploy
    ```
 
-4. Build the app with `VITE_AI_PROXY_URL` set to the Worker's URL.
+4. Set `VITE_AI_PROXY_URL` to the Worker's URL in `rxpad/.env.production`. Cloudflare Pages builds the site from `main` on every push.
 
 ## Privacy
 
