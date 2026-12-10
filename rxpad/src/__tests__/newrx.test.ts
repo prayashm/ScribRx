@@ -70,6 +70,42 @@ describe('NewRx draft merging and finalize checks', () => {
     expect(merged.follow_up_questions).toEqual(current.follow_up_questions);
   });
 
+  it('clears answered questions when the update has none left', () => {
+    const current: PrescriptionDraft = {
+      patient: { name: 'Ravi', age: 32, gender: 'M' },
+      medicines: [{ name: 'Amoxicillin', frequency: 'TDS' }],
+      lab_tests: [],
+      follow_up_questions: ['What is the dosage for Amoxicillin?'],
+    };
+
+    const merged = mergeDraft(current, {
+      patient: {},
+      medicines: [{ name: 'Amoxicillin', dosage: '500mg', frequency: 'TDS' }],
+      lab_tests: [],
+      follow_up_questions: [],
+    });
+
+    expect(merged.follow_up_questions).toEqual([]);
+  });
+
+  it('replaces questions when the update asks new ones', () => {
+    const current: PrescriptionDraft = {
+      patient: {},
+      medicines: [],
+      lab_tests: [],
+      follow_up_questions: ['Old question?'],
+    };
+
+    const merged = mergeDraft(current, {
+      patient: {},
+      medicines: [],
+      lab_tests: [],
+      follow_up_questions: ['New question?'],
+    });
+
+    expect(merged.follow_up_questions).toEqual(['New question?']);
+  });
+
   it('finalize checks all critical invalid states', () => {
     const base: PrescriptionDraft = {
       patient: { name: 'Ravi', age: 32, gender: 'M' },

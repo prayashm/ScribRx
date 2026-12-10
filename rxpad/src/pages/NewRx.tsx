@@ -96,9 +96,8 @@ export function mergeDraft(current: PrescriptionDraft, result: PrescriptionDraft
     medicines: incomingMeds && incomingMeds.length > 0 ? incomingMeds : current.medicines,
     lab_tests: incomingTests && incomingTests.length > 0 ? incomingTests : current.lab_tests,
     notes: cleanText(result.notes) || cleanText(current.notes),
-    follow_up_questions: incomingQuestions !== undefined
-      ? (incomingQuestions.length > 0 ? incomingQuestions : (current.follow_up_questions || []))
-      : (current.follow_up_questions || []),
+    // The model reviews the whole draft each turn, so an empty list means nothing is left to ask.
+    follow_up_questions: incomingQuestions ?? (current.follow_up_questions || []),
   };
 }
 
