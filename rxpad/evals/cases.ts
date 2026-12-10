@@ -82,7 +82,7 @@ export const CASES: EvalCase[] = [
     input: 'Tab Augmentin 625 BD x 5/7, Tab Montek LC 0-0-1 x 10 days',
     expect: {
       medicines: [
-        { name: /augmentin/i, generic: [/amoxy?cillin/i, /clavulan/i], dose: /625/, frequency: BD, duration: days(5) },
+        { name: /augmentin/i, generic: [/amox[iy]cillin/i, /clavulan/i], dose: /625/, frequency: BD, duration: days(5) },
         { name: /montek/i, generic: [/montelukast/i, /levocetirizine/i], frequency: /0-0-1|night|bedtime|evening|\bHS\b|once|\bOD\b/i, duration: days(10) },
       ],
     },
@@ -129,7 +129,7 @@ export const CASES: EvalCase[] = [
     id: 'generic-stays-generic',
     category: 'brands',
     input: 'Tab Amoxicillin 500 TDS x 5 days',
-    expect: { medicines: [{ name: /amoxy?cillin/i, dose: /500/, frequency: TDS, duration: days(5) }] },
+    expect: { medicines: [{ name: /amox[iy]cillin/i, dose: /500/, frequency: TDS, duration: days(5) }] },
   },
 
   // Dosing notation
@@ -351,7 +351,7 @@ export const CASES: EvalCase[] = [
       diagnosis: /tonsillitis/i,
       labTests: [/cbc/i, /crp/i],
       medicines: [
-        { name: /augmentin/i, generic: [/amoxy?cillin/i, /clavulan/i], dose: /625/, frequency: BD, duration: days(5) },
+        { name: /augmentin/i, generic: [/amox[iy]cillin/i, /clavulan/i], dose: /625/, frequency: BD, duration: days(5) },
         { name: /dolo/i, generic: [/paracetamol/i], dose: /650/, frequency: /\bSOS\b|needed/i },
         { name: /betadine/i, generic: [/povidone/i], frequency: TDS, duration: days(5) },
       ],
