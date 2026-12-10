@@ -8,7 +8,8 @@ import { saveProfile, getProfile, saveConfig, getConfig, resetDB } from '../lib/
 import { generateStamp } from '../lib/stamp';
 import { generateSignature } from '../lib/signature';
 import { generateHmacSecret } from '../lib/qr';
-import { testApiKey, type AIProvider } from '../lib/gemini';
+import { AIProviderOptions } from '../components/AIProviderOptions';
+import { getDefaultProvider, testApiKey, type AIProvider } from '../lib/gemini';
 import { startOAuthFlow, testOpenRouterKey } from '../lib/openrouter';
 import type { DoctorProfile } from '../schemas/profile';
 import type { SignatureFont, SignatureStyle } from '../lib/signature';
@@ -16,7 +17,7 @@ import type { SignatureFont, SignatureStyle } from '../lib/signature';
 declare const __APP_VERSION__: string;
 
 export function Settings({ path: _path }: { path?: string }) {
-  const [provider, setProvider] = useState<AIProvider>('gemini');
+  const [provider, setProvider] = useState<AIProvider>(getDefaultProvider());
   const [geminiApiKey, setGeminiApiKey] = useState('');
   const [openrouterApiKey, setOpenrouterApiKey] = useState('');
   const [geminiStatus, setGeminiStatus] = useState<'untested' | 'testing' | 'valid' | 'invalid'>('untested');
@@ -165,6 +166,7 @@ export function Settings({ path: _path }: { path?: string }) {
         <section class="bg-white rounded-xl border p-4 mb-4">
           <h2 class="font-semibold text-gray-800 mb-3">AI Provider</h2>
 
+          <AIProviderOptions provider={provider} onSelectHosted={() => handleProviderChange('hosted')}>
           <div class="grid grid-cols-2 gap-2 mb-4">
             <button
               onClick={() => handleProviderChange('gemini')}
@@ -255,6 +257,8 @@ export function Settings({ path: _path }: { path?: string }) {
               )}
             </>
           )}
+
+          </AIProviderOptions>
 
           {providerError && <p class="mt-2 text-sm text-red-600">{providerError}</p>}
         </section>

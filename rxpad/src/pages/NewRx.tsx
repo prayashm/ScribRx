@@ -12,7 +12,7 @@ import {
 } from '../lib/db';
 import { generatePrescriptionPDF } from '../lib/pdf';
 import { signPrescription, generateQRCode } from '../lib/qr';
-import { parsePrescriptionUpdate, type AIProvider } from '../lib/gemini';
+import { getDefaultProvider, parsePrescriptionUpdate, type AIProvider } from '../lib/gemini';
 import type { Prescription, PrescriptionDraft } from '../schemas/prescription';
 import type { DoctorProfile } from '../schemas/profile';
 
@@ -125,7 +125,7 @@ export function NewRx({ editDraft: _editDraft }: Props) {
   });
   const [aiLoading, setAiLoading] = useState(false);
   const [profile, setProfile] = useState<DoctorProfile | null>(null);
-  const [provider, setProvider] = useState<AIProvider>('gemini');
+  const [provider, setProvider] = useState<AIProvider>(getDefaultProvider());
   const [apiKey, setApiKey] = useState('');
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -138,7 +138,7 @@ export function NewRx({ editDraft: _editDraft }: Props) {
     (async () => {
       const p = await getProfile();
       setProfile(p);
-      const selectedProvider = (await getConfig<AIProvider>('aiProvider')) || 'gemini';
+      const selectedProvider = (await getConfig<AIProvider>('aiProvider')) || getDefaultProvider();
       setProvider(selectedProvider);
       const key = selectedProvider === 'openrouter'
         ? await getConfig<string>('openrouterApiKey')
@@ -184,7 +184,7 @@ export function NewRx({ editDraft: _editDraft }: Props) {
     // Add user message
     setMessages(prev => [...prev, { id: ++msgId, role: 'user', text }]);
 
-    if (!apiKey) {
+    if (provider !== 'hosted' && !apiKey) {
       setMessages(prev => [...prev, { id: ++msgId, role: 'ai', text: '⚠️ API key not configured. Go to Settings first.' }]);
       return;
     }

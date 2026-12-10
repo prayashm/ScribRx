@@ -3,9 +3,15 @@ import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import { PrescriptionDraftSchema } from '../schemas/prescription';
 import type { PrescriptionDraft } from '../schemas/prescription';
+import { getHostedAIUrl, parseWithHostedAI } from './hostedAI';
 import { withZeroRetention } from './zeroRetention';
 
-export type AIProvider = 'gemini' | 'openrouter';
+export type AIProvider = 'hosted' | 'gemini' | 'openrouter';
+type KeyProvider = Exclude<AIProvider, 'hosted'>;
+
+export function getDefaultProvider(): AIProvider {
+  return getHostedAIUrl() ? 'hosted' : 'gemini';
+}
 
 // Use the "latest" aliases rather than pinned versions: pinned Gemini models get
 // retired, which breaks generation for every user until a new build ships.
@@ -30,7 +36,7 @@ function getOpenRouterModel(apiKey: string) {
   return openrouter.chat(OPENROUTER_MODEL);
 }
 
-export function getModel(provider: AIProvider, apiKey: string) {
+export function getModel(provider: KeyProvider, apiKey: string) {
   return provider === 'openrouter' ? getOpenRouterModel(apiKey) : getGeminiModel(apiKey);
 }
 
@@ -154,12 +160,16 @@ Rules:
 
 type ParseInput = { type: 'audio'; data: string; mimeType: string } | { type: 'text'; text: string };
 
-export function parsePrescriptionUpdate(
+export async function parsePrescriptionUpdate(
   provider: AIProvider,
   apiKey: string,
   currentState: PrescriptionDraft | null,
   input: ParseInput
 ): Promise<PrescriptionDraft> {
+  if (provider === 'hosted') {
+    if (input.type !== 'text') throw new Error('ScribRx AI only accepts text.');
+    return parseWithHostedAI(currentState, input.text);
+  }
   return parseWithModel(getModel(provider, apiKey), currentState, input);
 }
 
@@ -209,7 +219,7 @@ export async function parseWithModel(
   return sanitized;
 }
 
-export async function testApiKey(provider: AIProvider, apiKey: string): Promise<boolean> {
+export async function testApiKey(provider: KeyProvider, apiKey: string): Promise<boolean> {
   try {
     const model = getModel(provider, apiKey);
     const { z } = await import('zod');

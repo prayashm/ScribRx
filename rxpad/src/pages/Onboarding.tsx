@@ -4,7 +4,8 @@ import { saveProfile, saveConfig, getConfig } from '../lib/db';
 import { generateStamp } from '../lib/stamp';
 import { generateSignature } from '../lib/signature';
 import { generateHmacSecret } from '../lib/qr';
-import { testApiKey, type AIProvider } from '../lib/gemini';
+import { AIProviderOptions } from '../components/AIProviderOptions';
+import { getDefaultProvider, testApiKey, type AIProvider } from '../lib/gemini';
 import { startOAuthFlow, testOpenRouterKey } from '../lib/openrouter';
 import { StampPreview } from '../components/StampPreview';
 import { SignaturePreview, SignatureSelector } from '../components/SignaturePreview';
@@ -14,7 +15,7 @@ import type { SignatureFont, SignatureStyle } from '../lib/signature';
 export function Onboarding({ path: _path, onComplete }: { path?: string; onComplete?: () => void }) {
   const [step, setStep] = useState(0);
 
-  const [provider, setProvider] = useState<AIProvider>('gemini');
+  const [provider, setProvider] = useState<AIProvider>(getDefaultProvider());
   const [geminiApiKey, setGeminiApiKey] = useState('');
   const [openrouterApiKey, setOpenrouterApiKey] = useState('');
   const [geminiStatus, setGeminiStatus] = useState<'untested' | 'testing' | 'valid' | 'invalid'>('untested');
@@ -135,7 +136,8 @@ export function Onboarding({ path: _path, onComplete }: { path?: string; onCompl
   }
 
   const profileValid = fullName.trim() && designation.trim() && regNumber.trim();
-  const providerReady = provider === 'gemini' ? geminiStatus === 'valid' : openrouterStatus === 'valid';
+  const providerReady =
+    provider === 'hosted' || (provider === 'gemini' ? geminiStatus === 'valid' : openrouterStatus === 'valid');
 
   return (
     <div class="min-h-full flex flex-col items-center justify-center p-6 bg-gradient-to-b from-blue-50 to-white">
@@ -167,11 +169,12 @@ export function Onboarding({ path: _path, onComplete }: { path?: string; onCompl
 
         {step === 1 && (
           <div>
-            <h2 class="text-xl font-bold text-gray-900 mb-2">Choose AI Provider</h2>
+            <h2 class="text-xl font-bold text-gray-900 mb-2">AI Setup</h2>
             <p class="text-sm text-gray-600 mb-4">
-              Connect either Gemini BYOK or OpenRouter OAuth/BYOK for voice and text parsing.
+              Choose how ScribRx reads your dictated and typed prescriptions.
             </p>
 
+            <AIProviderOptions provider={provider} onSelectHosted={() => handleProviderChange('hosted')}>
             <div class="grid grid-cols-2 gap-2 mb-4">
               <button
                 onClick={() => handleProviderChange('gemini')}
@@ -254,6 +257,8 @@ export function Onboarding({ path: _path, onComplete }: { path?: string; onCompl
                 )}
               </>
             )}
+
+            </AIProviderOptions>
 
             {providerError && <p class="text-sm text-red-600 mb-3">{providerError}</p>}
 

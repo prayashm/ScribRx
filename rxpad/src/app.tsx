@@ -7,7 +7,7 @@ import { Settings } from './pages/Settings';
 import { Onboarding } from './pages/Onboarding';
 import { Verify } from './pages/Verify';
 import { AuthCallback } from './pages/AuthCallback';
-import type { AIProvider } from './lib/gemini';
+import { getDefaultProvider, type AIProvider } from './lib/gemini';
 
 export function App() {
   const [ready, setReady] = useState(false);
@@ -44,9 +44,9 @@ export function App() {
       getConfig<string>('openrouterApiKey'),
     ]);
 
-    const selectedProvider = provider || 'gemini';
+    const selectedProvider = provider || getDefaultProvider();
     const activeKey = selectedProvider === 'openrouter' ? openrouterKey : geminiKey;
-    if (!profile || !activeKey) {
+    if (!profile || (selectedProvider !== 'hosted' && !activeKey)) {
       setNeedsOnboarding(true);
     }
     setReady(true);
