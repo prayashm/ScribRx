@@ -1,4 +1,4 @@
-import { generateObject } from 'ai';
+import { generateObject, type LanguageModel } from 'ai';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import { PrescriptionDraftSchema } from '../schemas/prescription';
@@ -150,14 +150,22 @@ Rules:
 - In follow_up_questions, ask about critical missing info (dosage, frequency, duration for medicines; patient name). Keep questions short and specific. Don't ask about optional fields like instructions unless clinically important.
 - If the doctor's message answers a previous question, merge the answer into the existing data.`;
 
-export async function parsePrescriptionUpdate(
+type ParseInput = { type: 'audio'; data: string; mimeType: string } | { type: 'text'; text: string };
+
+export function parsePrescriptionUpdate(
   provider: AIProvider,
   apiKey: string,
   currentState: PrescriptionDraft | null,
-  input: { type: 'audio'; data: string; mimeType: string } | { type: 'text'; text: string }
+  input: ParseInput
 ): Promise<PrescriptionDraft> {
-  const model = getModel(provider, apiKey);
+  return parseWithModel(getModel(provider, apiKey), currentState, input);
+}
 
+export async function parseWithModel(
+  model: LanguageModel,
+  currentState: PrescriptionDraft | null,
+  input: ParseInput
+): Promise<PrescriptionDraft> {
   const userContent: Array<{ type: string; text?: string; data?: string; mimeType?: string; mediaType?: string }> = [];
 
   if (currentState) {

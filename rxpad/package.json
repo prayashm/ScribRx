@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "vitest run",
+    "eval": "vitest run --config evals/vitest.config.ts",
     "dev": "vite",
     "prebuild": "npm version patch --no-git-tag-version",
     "build": "tsc -b && vite build",
