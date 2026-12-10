@@ -6,9 +6,14 @@ import type { PrescriptionDraft } from '../schemas/prescription';
 
 export type AIProvider = 'gemini' | 'openrouter';
 
+// Use the "latest" aliases rather than pinned versions: pinned Gemini models get
+// retired, which breaks generation for every user until a new build ships.
+export const GEMINI_MODEL = 'gemini-flash-latest';
+export const OPENROUTER_MODEL = '~google/gemini-flash-latest';
+
 function getGeminiModel(apiKey: string) {
   const google = createGoogleGenerativeAI({ apiKey });
-  return google('gemini-2.5-flash');
+  return google(GEMINI_MODEL);
 }
 
 function getOpenRouterModel(apiKey: string) {
@@ -20,7 +25,7 @@ function getOpenRouterModel(apiKey: string) {
       'X-Title': 'ScribRx',
     },
   });
-  return openrouter('google/gemini-2.0-flash-001');
+  return openrouter(OPENROUTER_MODEL);
 }
 
 export function getModel(provider: AIProvider, apiKey: string) {

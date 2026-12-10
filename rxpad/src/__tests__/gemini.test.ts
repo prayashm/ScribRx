@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { parsePrescriptionUpdate } from '../lib/gemini';
+import { GEMINI_MODEL, OPENROUTER_MODEL, parsePrescriptionUpdate } from '../lib/gemini';
+import { testOpenRouterKey } from '../lib/openrouter';
 
 const generateObjectMock = vi.hoisted(() => vi.fn());
 
@@ -8,16 +9,41 @@ vi.mock('ai', () => ({
 }));
 
 vi.mock('@ai-sdk/google', () => ({
-  createGoogleGenerativeAI: () => () => ({ provider: 'gemini-model' }),
+  createGoogleGenerativeAI: () => (modelId: string) => ({ provider: 'gemini-model', modelId }),
 }));
 
 vi.mock('@ai-sdk/openai', () => ({
-  createOpenAI: () => () => ({ provider: 'openrouter-model' }),
+  createOpenAI: () => (modelId: string) => ({ provider: 'openrouter-model', modelId }),
 }));
 
 describe('Gemini parser behavior', () => {
   beforeEach(() => {
     generateObjectMock.mockReset();
+    vi.stubGlobal('window', { location: { origin: 'http://localhost' } });
+  });
+
+  it('uses a rolling model alias for each provider, not a pinned version', async () => {
+    generateObjectMock.mockResolvedValue({
+      object: { patient: {}, medicines: [], lab_tests: [], follow_up_questions: [] },
+    });
+
+    await parsePrescriptionUpdate('gemini', 'fake-key', null, { type: 'text', text: 'Ayush 30 M' });
+    await parsePrescriptionUpdate('openrouter', 'fake-key', null, { type: 'text', text: 'Ayush 30 M' });
+
+    expect(generateObjectMock.mock.calls[0][0].model.modelId).toBe(GEMINI_MODEL);
+    expect(generateObjectMock.mock.calls[1][0].model.modelId).toBe(OPENROUTER_MODEL);
+    expect(GEMINI_MODEL).toContain('latest');
+    expect(OPENROUTER_MODEL).toContain('latest');
+  });
+
+  it('tests an OpenRouter key against the same model used for generation', async () => {
+    generateObjectMock.mockResolvedValue({ object: { ok: true } });
+
+    await expect(testOpenRouterKey('fake-key')).resolves.toBe(true);
+    expect(generateObjectMock.mock.calls[0][0].model.modelId).toBe(OPENROUTER_MODEL);
+
+    generateObjectMock.mockRejectedValue(new Error('401'));
+    await expect(testOpenRouterKey('fake-key')).resolves.toBe(false);
   });
 
   it('includes explicit demographic parsing instructions in the system prompt', async () => {
