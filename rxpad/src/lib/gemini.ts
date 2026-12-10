@@ -160,7 +160,8 @@ Rules:
 - Preserve ALL existing prescription data unless the doctor explicitly changes it
 - NEVER guess or invent information the doctor didn't say. Leave fields empty/omitted if not mentioned.
 - NEVER put explanations, reasoning, or meta-commentary in any field. Fields are for prescription data ONLY.
-- The 'notes' field is for patient-facing advice (e.g. 'Drink plenty of water'). Do NOT use it to explain your parsing decisions.
+- Everything the patient is told to take or apply goes in medicines, even with no dose: tablets, syrups, drops, gargles, creams, inhalers, sachets, and ORS. Never put these in notes.
+- The 'notes' field is only for non-drug advice (e.g. 'Drink plenty of water', 'Steam inhalation', 'Rest'). Do NOT use it to explain your parsing decisions.
 - Partial prescriptions are fine - fill only what was said.
 - In follow_up_questions, ask about critical missing info (dosage, frequency, duration for medicines; patient name). Keep questions short and specific. Don't ask about optional fields like instructions unless clinically important.
 - If the doctor's message answers a previous question, merge the answer into the existing data.`;

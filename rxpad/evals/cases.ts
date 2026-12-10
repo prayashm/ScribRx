@@ -35,7 +35,7 @@ export interface Expected {
 
 export interface EvalCase {
   id: string;
-  category: 'brands' | 'notation' | 'speech' | 'hinglish' | 'merge' | 'invention' | 'demographics' | 'full';
+  category: 'brands' | 'notation' | 'speech' | 'hinglish' | 'merge' | 'invention' | 'demographics' | 'medicines-vs-notes' | 'full';
   input: string;
   current?: PrescriptionDraft;
   expect: Expected;
@@ -289,6 +289,24 @@ export const CASES: EvalCase[] = [
     category: 'invention',
     input: 'Diagnosis is viral fever',
     expect: { diagnosis: /viral fever/i, medicines: [], noLabTests: true },
+  },
+  {
+    id: 'medicine-ors-not-notes',
+    category: 'medicines-vs-notes',
+    input: 'Dolo 650 SOS, ORS after each loose stool',
+    expect: { medicines: [{ name: /dolo/i }, { name: /\bors\b/i }] },
+  },
+  {
+    id: 'medicine-gargle-ors-not-notes',
+    category: 'medicines-vs-notes',
+    input: 'Tab Ofloxacin 200 mg BD x 5 days, ORS after each loose stool, Betadine gargle TDS',
+    expect: { medicines: [{ name: /oflox/i, dose: /200/ }, { name: /\bors\b/i }, { name: /betadine/i }] },
+  },
+  {
+    id: 'notes-keep-non-drug-advice',
+    category: 'medicines-vs-notes',
+    input: 'Tab Dolo 650 SOS, steam inhalation twice daily, plenty of fluids',
+    expect: { medicines: [{ name: /dolo/i, dose: /650/ }] },
   },
   {
     id: 'invent-missing-details',
